@@ -156,6 +156,7 @@ try:
 except Exception as e:
     print(f"[WARNING] V4 fallback pipeline unavailable: {e}", file=sys.stderr)
     v4_engine_ready = False
+    FACE_DETECTOR_PATH = BASE_DIR / "models" / "face_detector" / "face_detection_yunet.onnx"
 
 video_engine_ready = fusion_engine_ready or vit_engine_ready or v11_engine_ready or v10_engine_ready or v4_engine_ready
 
@@ -173,6 +174,13 @@ app = Flask(
 )
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_VIDEO_SIZE_MB * 1024 * 1024
+
+@app.errorhandler(413)
+def request_entity_too_large(_error):
+    return jsonify({
+        "success": False,
+        "error": f"Video file exceeds the {MAX_VIDEO_SIZE_MB} MB upload limit. Please upload a smaller clip."
+    }), 413
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

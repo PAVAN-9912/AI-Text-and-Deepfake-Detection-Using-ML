@@ -239,6 +239,12 @@ async function analyzeText() {
         });
 
         clearInterval(stageTimer);
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            if (loading) loading.classList.add("hidden");
+            showTextError(`Server returned an unexpected response (HTTP ${response.status}).`);
+            return;
+        }
         const data = await response.json();
 
         if (loading) loading.classList.add("hidden");
@@ -571,6 +577,13 @@ function removeVideoFile() {
 async function analyzeVideo() {
     if (!selectedVideoFile) return;
 
+    const maxBytes = 50 * 1024 * 1024;
+    if (selectedVideoFile.size > maxBytes) {
+        const sizeMb = (selectedVideoFile.size / (1024 * 1024)).toFixed(1);
+        showVideoError(`Video file is ${sizeMb} MB, which exceeds the 50 MB upload limit. Please upload a smaller clip.`);
+        return;
+    }
+
     const placeholder = document.getElementById("video-placeholder");
     const loading = document.getElementById("video-loading");
     const resultContent = document.getElementById("video-result-content");
@@ -607,6 +620,16 @@ async function analyzeVideo() {
         });
 
         clearInterval(stageTimer);
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            if (loading) loading.classList.add("hidden");
+            if (response.status === 413) {
+                showVideoError("Video file exceeds the 50 MB upload limit. Please upload a smaller clip.");
+            } else {
+                showVideoError(`Server returned an unexpected response (HTTP ${response.status}).`);
+            }
+            return;
+        }
         const data = await response.json();
 
         if (loading) loading.classList.add("hidden");
@@ -695,19 +718,25 @@ function renderVideoResult(data) {
     const threshPct = rawThresh <= 1.0 ? (rawThresh * 100).toFixed(2) : rawThresh.toFixed(2);
     const modelTag = data.model || "PolicyC_STSeqNet_FaceViT";
 
-    const getPlainEnglishExplanation = () => {
+    const getPlainEnglishExplanation = (isHumanVerdict) => {
         const rule = String(data.routing_rule || "").toUpperCase();
         const faces = Number(data.face_count || 0);
         if (faces === 0 || rule.includes("C1_FACELESS") || rule.includes("CASE_A")) {
-            return "Full-frame spatio-temporal analysis (no faces detected).";
+            return isHumanVerdict
+                ? "Natural frame-to-frame motion and spatial consistency detected across the full video (no faces present)."
+                : "Synthetic full-frame temporal or generative texture artifacts detected across the video (no faces present).";
         }
         if (rule.includes("C2_DECISIVE_FACIAL") || rule.includes("CASE_B")) {
-            return "Localized facial manipulation detected by FaceViT.";
+            return "Facial manipulation, blending seams, or unnatural facial texture patterns detected.";
         }
         if (rule.includes("CASE_C") || rule.includes("C3_STRONG_DOMAIN_CONFLICT") || rule.includes("C3_DECISIVE_AUTHENTIC")) {
-            return "Balanced full-frame temporal and facial analysis.";
+            return isHumanVerdict
+                ? "Authentic facial features and natural skin/expression consistency outweigh minor background or compression artifacts."
+                : "Strong full-frame synthetic/temporal artifacts detected across the video despite minimal facial seam cues.";
         }
-        return "Combined spatio-temporal and facial analysis.";
+        return isHumanVerdict
+            ? "Combined facial and temporal motion analysis matches natural human-recorded video patterns."
+            : "Combined facial and temporal motion analysis indicates AI-generated or manipulated video patterns.";
     };
 
     if (isInconclusive) {
@@ -741,9 +770,9 @@ function renderVideoResult(data) {
             decisionAlert.className = "alert alert-info";
             decisionAlert.classList.remove("hidden");
             if (decisionIcon) decisionIcon.textContent = "ℹ️";
-            if (decisionTitle) decisionTitle.textContent = "Decision: Human-Generated";
+            if (decisionTitle) decisionTitle.textContent = "Why Human-Generated";
             if (decisionReason) {
-                decisionReason.textContent = getPlainEnglishExplanation();
+                decisionReason.textContent = getPlainEnglishExplanation(true);
             }
         }
     } else {
@@ -753,9 +782,9 @@ function renderVideoResult(data) {
             decisionAlert.className = "alert alert-warning";
             decisionAlert.classList.remove("hidden");
             if (decisionIcon) decisionIcon.textContent = "⚠️";
-            if (decisionTitle) decisionTitle.textContent = "Decision: AI-Generated";
+            if (decisionTitle) decisionTitle.textContent = "Why AI-Generated";
             if (decisionReason) {
-                decisionReason.textContent = getPlainEnglishExplanation();
+                decisionReason.textContent = getPlainEnglishExplanation(false);
             }
         }
     }

@@ -437,8 +437,8 @@
                             </div>
                         </div>
 
-                        <!-- Probability Bars -->
-                        <div class="probability-container" id="video-prob-container">
+                        <!-- Probability Bars (Hidden in Simplified Verdict View) -->
+                        <div class="probability-container hidden" id="video-prob-container">
                             <div class="prob-row">
                                 <div class="prob-info">
                                     <span class="prob-name"><span class="legend-dot human-dot"></span> REAL PROBABILITY</span>
@@ -460,8 +460,8 @@
                             </div>
                         </div>
 
-                        <!-- Specialist Expert Breakdown Bars (Policy C Fusion) -->
-                        <div class="probability-container" id="video-experts-breakdown" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(56, 189, 248, 0.15);">
+                        <!-- Specialist Expert Breakdown Bars (Hidden in Simplified Verdict View) -->
+                        <div class="probability-container hidden" id="video-experts-breakdown" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(56, 189, 248, 0.15);">
                             <div class="prob-row">
                                 <div class="prob-info">
                                     <span class="prob-name"><span class="legend-dot ai-dot"></span> ST-SEQNET (FULL-FRAME TEMPORAL AI)</span>
@@ -492,8 +492,8 @@
                             </div>
                         </div>
 
-                        <!-- Summary Grid / Forensic Summary -->
-                        <div class="summary-grid">
+                        <!-- Summary Grid / Forensic Summary (Hidden in Simplified Verdict View) -->
+                        <div class="summary-grid hidden">
                             <div class="summary-item">
                                 <span class="summary-label">FRAMES ANALYZED</span>
                                 <span class="summary-value" id="res-video-frames">8 Frames</span>
@@ -524,8 +524,8 @@
                             </div>
                         </div>
 
-                        <!-- Multi-Expert Diagnostic Accordion -->
-                        <div class="accordion" id="video-details-accordion">
+                        <!-- Multi-Expert Diagnostic Accordion (Hidden in Simplified Verdict View) -->
+                        <div class="accordion hidden" id="video-details-accordion">
                             <button class="accordion-header" id="video-accordion-toggle" type="button">
                                 <span><span class="acc-icon">🔬</span> EXPERT FORENSIC BREAKDOWN (SHADOW / ENSEMBLE DIAGNOSTICS)</span>
                                 <span class="accordion-icon">▼</span>
@@ -556,8 +556,8 @@
                             </div>
                         </div>
 
-                        <!-- Disclaimer -->
-                        <p class="disclaimer">⚠️ <em>Deepfake detection is probabilistic. The primary ViT model requires visible facial crops; faceless videos return Insufficient Evidence to prevent false positives.</em></p>
+                        <!-- Disclaimer (Hidden in Simplified Verdict View) -->
+                        <p class="disclaimer hidden">⚠️ <em>Deepfake detection is probabilistic. The primary ViT model requires visible facial crops; faceless videos return Insufficient Evidence to prevent false positives.</em></p>
                     </div>
                 </div>
             </div>

@@ -244,7 +244,20 @@ def predict_video_fusion(video_path: str, mode: str = "decisive") -> Dict[str, A
     explanation = fus_res.explanation
     is_abstained = bool(fus_res.is_abstained)
 
-    if fus_res.verdict == FusionVerdict.AI_GENERATED:
+    if mode == "decisive" and v_has_face and vit_p_fake is not None and st_p_ai is not None and vit_p_fake <= 0.25 and st_p_ai >= 0.70:
+        # Case C: Balanced dampening between strong full-frame ST-SeqNet and authentic FaceViT
+        fake_prob = 0.50 * st_p_ai + 0.50 * vit_p_fake
+        real_prob = 1.0 - fake_prob
+        verdict = "FAKE" if fake_prob >= 0.50 else "REAL"
+        display_verdict = "AI-GENERATED" if verdict == "FAKE" else "HUMAN"
+        routing_rule = "CASE_C_AUTHENTIC_FACE_DAMPENING"
+        is_abstained = False
+        explanation = (
+            f"Balanced full-frame temporal and facial analysis: "
+            f"ST-SeqNet={st_p_ai:.4f}, FaceViT={vit_p_fake:.4f}, "
+            f"P_ai={fake_prob:.4f} -> {display_verdict}."
+        )
+    elif fus_res.verdict == FusionVerdict.AI_GENERATED:
         verdict = "FAKE"
         display_verdict = "AI-GENERATED"
         fake_prob = float(fus_res.calibrated_score) if fus_res.calibrated_score is not None else float(st_p_ai or 0.5)
@@ -256,10 +269,7 @@ def predict_video_fusion(video_path: str, mode: str = "decisive") -> Dict[str, A
         real_prob = 1.0 - fake_prob
     elif mode == "decisive" and (st_p_ai is not None or vit_p_fake is not None):
         if st_p_ai is not None and vit_p_fake is not None:
-            if vit_p_fake <= 0.20 and st_p_ai >= 0.80:
-                fake_prob = 0.35 * st_p_ai + 0.65 * vit_p_fake
-            else:
-                fake_prob = 0.50 * st_p_ai + 0.50 * vit_p_fake
+            fake_prob = 0.50 * st_p_ai + 0.50 * vit_p_fake
             verdict = "FAKE" if fake_prob >= 0.50 else "REAL"
         elif vit_p_fake is not None:
             fake_prob = float(vit_p_fake)

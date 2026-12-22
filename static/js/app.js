@@ -695,6 +695,21 @@ function renderVideoResult(data) {
     const threshPct = rawThresh <= 1.0 ? (rawThresh * 100).toFixed(2) : rawThresh.toFixed(2);
     const modelTag = data.model || "PolicyC_STSeqNet_FaceViT";
 
+    const getPlainEnglishExplanation = () => {
+        const rule = String(data.routing_rule || "").toUpperCase();
+        const faces = Number(data.face_count || 0);
+        if (faces === 0 || rule.includes("C1_FACELESS") || rule.includes("CASE_A")) {
+            return "Full-frame spatio-temporal analysis (no faces detected).";
+        }
+        if (rule.includes("C2_DECISIVE_FACIAL") || rule.includes("CASE_B")) {
+            return "Localized facial manipulation detected by FaceViT.";
+        }
+        if (rule.includes("CASE_C") || rule.includes("C3_STRONG_DOMAIN_CONFLICT") || rule.includes("C3_DECISIVE_AUTHENTIC")) {
+            return "Balanced full-frame temporal and facial analysis.";
+        }
+        return "Combined spatio-temporal and facial analysis.";
+    };
+
     if (isInconclusive) {
         badge.textContent = "INCONCLUSIVE (DOMAIN CONFLICT)";
         badge.className = "badge uncertain";
@@ -702,9 +717,9 @@ function renderVideoResult(data) {
             decisionAlert.className = "alert alert-warning";
             decisionAlert.classList.remove("hidden");
             if (decisionIcon) decisionIcon.textContent = "⚠️";
-            if (decisionTitle) decisionTitle.textContent = `Policy C Abstention — ${data.routing_rule || "Domain Conflict"}`;
+            if (decisionTitle) decisionTitle.textContent = "Inconclusive Domain Conflict";
             if (decisionReason) {
-                decisionReason.textContent = data.reason || "Contradictory signals between ST-SeqNet (Full-Frame) and FaceViT (Facial). Verdict abstained to prevent false positives.";
+                decisionReason.textContent = "Contradictory signals between ST-SeqNet (Full-Frame) and FaceViT (Facial).";
             }
         }
     } else if (isInsufficient) {
@@ -726,10 +741,9 @@ function renderVideoResult(data) {
             decisionAlert.className = "alert alert-info";
             decisionAlert.classList.remove("hidden");
             if (decisionIcon) decisionIcon.textContent = "ℹ️";
-            if (decisionTitle) decisionTitle.textContent = data.routing_rule ? `Decision (Human-Generated — ${data.routing_rule})` : "Decision (Human-Generated)";
-            let reasonText = data.reason || `${modelTag} Decision: Real probability (${realProb != null ? realProb.toFixed(2) : '--'}%) exceeds threshold.`;
+            if (decisionTitle) decisionTitle.textContent = "Decision: Human-Generated";
             if (decisionReason) {
-                decisionReason.textContent = reasonText;
+                decisionReason.textContent = getPlainEnglishExplanation();
             }
         }
     } else {
@@ -739,10 +753,9 @@ function renderVideoResult(data) {
             decisionAlert.className = "alert alert-warning";
             decisionAlert.classList.remove("hidden");
             if (decisionIcon) decisionIcon.textContent = "⚠️";
-            if (decisionTitle) decisionTitle.textContent = data.routing_rule ? `Decision (AI-Generated — ${data.routing_rule})` : "Decision (AI-Generated)";
-            let reasonText = data.reason || `${modelTag} Decision: AI probability (${fakeProb != null ? fakeProb.toFixed(2) : '--'}%) meets or exceeds threshold (${threshPct}%).`;
+            if (decisionTitle) decisionTitle.textContent = "Decision: AI-Generated";
             if (decisionReason) {
-                decisionReason.textContent = reasonText;
+                decisionReason.textContent = getPlainEnglishExplanation();
             }
         }
     }

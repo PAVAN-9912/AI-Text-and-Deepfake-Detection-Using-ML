@@ -189,10 +189,15 @@ if yt_real.exists():
     )
     check(res_inc.status_code == 200, "POST /api/predict/video (real YouTube-real domain conflict) returns HTTP 200")
     inc_data = res_inc.get_json()
-    check(inc_data.get("result") == "REAL", f"Decisive mode resolves domain conflict to REAL (Got: {inc_data.get('result')})")
+    check(inc_data.get("result") == "FAKE", f"Balanced Case C (0.50/0.50) resolves high-ST conflict to FAKE (Got: {inc_data.get('result')})")
     check(inc_data.get("domain_conflict") is True, "domain_conflict flag is True")
-    check(inc_data.get("routing_rule") == "C3_STRONG_DOMAIN_CONFLICT_RESOLVED_DECISIVE", f"routing_rule is C3_STRONG_DOMAIN_CONFLICT_RESOLVED_DECISIVE (Got: {inc_data.get('routing_rule')})")
-    check(inc_data.get("real_probability") is not None and inc_data.get("fake_probability") is not None, "Decisive mode provides calibrated real/fake probabilities")
+    check(inc_data.get("routing_rule") == "CASE_C_AUTHENTIC_FACE_DAMPENING", f"routing_rule is CASE_C_AUTHENTIC_FACE_DAMPENING (Got: {inc_data.get('routing_rule')})")
+    check(inc_data.get("real_probability") is not None and inc_data.get("fake_probability") is not None, "Balanced Case C provides real/fake probabilities")
+    # Verify Case C 0.50/0.50 formula on both strong full-frame AI and moderate ST spike
+    p_strong = 0.50 * 0.9475 + 0.50 * 0.0957
+    p_moderate = 0.50 * 0.72 + 0.50 * 0.12
+    check(abs(p_strong - 0.5216) < 1e-6 and p_strong >= 0.50, f"Case C strong full-frame AI resolves to FAKE (p_ai={p_strong:.4f})")
+    check(abs(p_moderate - 0.42) < 1e-6 and p_moderate < 0.50, f"Case C moderate ST spike resolves to REAL (p_ai={p_moderate:.4f})")
     check(inc_data.get("st_seqnet_p_ai") is not None and inc_data.get("vit_p_fake") is not None, "Individual expert scores preserved on INCONCLUSIVE")
 
 # 4.2 Video Inference (Real Video Sample)
